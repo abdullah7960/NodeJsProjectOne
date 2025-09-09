@@ -21,11 +21,13 @@ app.use((req, res, next) => {
 
 app.use((req, res, next) => {
     console.log("Hello from middleware 2", req.myUserName);
-    return res.end("hey");
+    next();
 });
 
 //Routes
 app.get('/api/users', (req, res) => {
+    res.setHeader('MyName', 'Abdullah Abbasi');
+    console.log(req.headers);
     return res.json(users);
 })
 //for web 
