@@ -26,7 +26,7 @@ app.use((req, res, next) => {
 
 //Routes
 app.get('/api/users', (req, res) => {
-    res.setHeader('MyName', 'Abdullah Abbasi');
+    res.setHeader('X-MyName', 'Abdullah Abbasi');
     console.log(req.headers);
     return res.json(users);
 })
@@ -64,9 +64,12 @@ app
 app.post('/api/users', (req, res) => {
     const body = req.body;
     console.log("body", body);
+    if (!body || !body.first_name || !body.email || !body.gender || !body.gender || !body.last_name || !body.job_title) {
+        return res.status(400).json({ msg: "All Fields are required" });
+    }
     users.push({ ...body, id: users.length + 1 });
     fs.writeFile('./MOCK_DATA.json', JSON.stringify(users), (err, data) => {
-        return res.json({ status: "Success", id: users.length });
+        return res.status(201).json({ status: "Success", id: users.length });
     })
 
 
