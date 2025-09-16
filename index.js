@@ -1,11 +1,43 @@
 const express = require("express");
-const users = require("./MOCK_DATA.json");
-
+const mongoose = require("mongoose");
 const fs = require("fs");
 
 const app = express();
 const PORT = 8000;
 
+//Connection
+mongoose
+    .connect('mongodb://127.0.0.1:27017/youtube-app-1')
+    .then(() => console.log("MongoDB Connected"))
+    .catch(err => console.log("Mongo Error", err));
+
+//Schema
+const userSchema = new mongoose.Schema({
+    firstName: {
+        type: String,
+        require: true,
+    },
+    lastName: {
+        type: String,
+    },
+    email: {
+        type: String,
+        require: true,
+        unique: true,
+    },
+
+    jobTitle: {
+        type: String,
+    },
+    gender: {
+        type: String,
+    },
+
+}, {
+    timestamps: true
+});
+
+const User = mongoose.model('user', userSchema);
 
 //midlware
 app.use(express.urlencoded({ extended: false }));
@@ -25,13 +57,15 @@ app.use((req, res, next) => {
 });
 
 //Routes
-app.get('/api/users', (req, res) => {
+app.get('/api/users', async (req, res) => {
+    const allDbUsers = await User.find({});
     res.setHeader('X-MyName', 'Abdullah Abbasi');
     console.log(req.headers);
-    return res.json(users);
-})
+    return res.json(allDbUsers);
+});
 //for web 
-app.get('/users', (req, res) => {
+app.get('/users', async (req, res) => {
+    const allDbUsers = await User.find({});
     /*    
     <ul>
         <li> Abdullah Abbasi </li>
@@ -40,7 +74,7 @@ app.get('/users', (req, res) => {
     */
     const html = `
    <ul>
-        ${users.map(user => `<li>${user.first_name}</li>`).join("")}
+        ${allDbUsers.map(user => `<li>${user.first_name} - ${user.email}</li>`).join("")}
    </ul>
    `;
     res.send(html);
@@ -48,30 +82,39 @@ app.get('/users', (req, res) => {
 
 app
     .route("/api/users/:id")
-    .get((req, res) => {
-        const id = Number(req.params.id);
-        const user = users.find((user) => user.id == id);
+    .get(async (req, res) => {
+        const user = await User.findById(req.params.id);
+
         if (!user) return res.status(404).json({ error: "user not found" });
         return res.json(user);
     })
-    .put((req, res) => {
-        return res.json({ status: "pending" });
+    .patch(async (req, res) => {
+        await User.findByIdAndUpdate(req.params.id, { firstName: "Changed" });
+
+        return res.json({ status: "Success" });
     })
-    .delete((req, res) => {
+    .delete(async (req, res) => {
+        await User.findByIdAndDelete(req.params.id);
         return res.json({ status: "pending" });
     });
 
 
-app.post('/api/users', (req, res) => {
+app.post('/api/users', async (req, res) => {
     const body = req.body;
     console.log("body", body);
     if (!body || !body.first_name || !body.email || !body.gender || !body.gender || !body.last_name || !body.job_title) {
         return res.status(400).json({ msg: "All Fields are required" });
     }
-    users.push({ ...body, id: users.length + 1 });
-    fs.writeFile('./MOCK_DATA.json', JSON.stringify(users), (err, data) => {
-        return res.status(201).json({ status: "Success", id: users.length });
-    })
+
+    const result = await User.create({
+        firstName: body.first_name,
+        lastName: body.lastName,
+        email: body.email,
+        jobTitle: body.jobTitle,
+        gender: body.gender
+    });
+    console.log("result", result);
+    return res.status(201).json({ msg: "success" });
 
 
 })
